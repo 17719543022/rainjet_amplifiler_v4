@@ -80,7 +80,7 @@ always @(posedge clk)
 
 always @(posedge clk)
 begin
-    if ((batarry_sta1 == 1'b0) & (batarry_sta2 == 1'b0) & (supply_key == 1'b1) & (batarry_protocol_volt < 16'd8727) & (batarry_protocol_volt_d >= 16'd8727))
+    if ((batarry_sta1 == 1'b0) & (batarry_sta2 == 1'b0) & (supply_key == 1'b1) & (batarry_protocol_volt < 16'd9455) & (batarry_protocol_volt_d >= 16'd9455))
         supply_out <= 1'b0;
     else
         supply_out <= supply_out_for_key;
@@ -534,7 +534,7 @@ begin
         batarry_state <= 2'b10;
     else if ((batarry_sta1 == 1'b1) & (batarry_sta2 == 1'b0))
         batarry_state <= 2'b01;
-    else if (batarry_protocol_volt < 16'd9018)
+    else if (batarry_protocol_volt < 16'd9891)
         batarry_state <= 2'b11;
     else
         batarry_state <= 2'b00;
@@ -544,13 +544,13 @@ always @(posedge clk)
 begin
     if (~rst_n)
         batarry_cells <= 4'd4;
-    else if (batarry_protocol_volt > 16'd11636)
+    else if (batarry_protocol_volt > 16'd11782)
         batarry_cells <= 4'd4;
-    else if (batarry_protocol_volt > 16'd10763)
+    else if (batarry_protocol_volt > 16'd11055)
         batarry_cells <= 4'd3;
-    else if (batarry_protocol_volt > 16'd10036)
+    else if (batarry_protocol_volt > 16'd10473)
         batarry_cells <= 4'd2;
-    else if (batarry_protocol_volt > 16'd9309)
+    else if (batarry_protocol_volt > 16'd9891)
         batarry_cells <= 4'd1;
     else
         batarry_cells <= 4'd0;
@@ -639,7 +639,7 @@ begin
         batarry_led_green <= 1'b1;
         batarry_led_blue <= 1'bz;
     end
-    else if (batarry_protocol_volt < 16'd9018)
+    else if (batarry_protocol_volt < 16'd9891)
     begin
         batarry_led_red <= 1'b1;
         batarry_led_green <= 1'bz;
