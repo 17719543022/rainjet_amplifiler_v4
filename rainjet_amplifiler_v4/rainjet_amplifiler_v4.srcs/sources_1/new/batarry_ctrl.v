@@ -641,24 +641,9 @@ begin
     end
     else if (batarry_protocol_volt < 16'd9018)
     begin
-        if (led_blink_counter == MAIN_CLK_FREQ / 2 - 1)
-        begin
-            batarry_led_red <= 1'b0;
-            batarry_led_green <= 1'bz;
-            batarry_led_blue <= 1'bz;
-        end
-        else if (led_blink_counter == MAIN_CLK_FREQ - 1)
-        begin
-            batarry_led_red <= 1'b1;
-            batarry_led_green <= 1'bz;
-            batarry_led_blue <= 1'bz;
-        end
-        else
-        begin
-            batarry_led_red <= batarry_led_red;
-            batarry_led_green <= 1'bz;
-            batarry_led_blue <= 1'bz;
-        end
+        batarry_led_red <= 1'b1;
+        batarry_led_green <= 1'bz;
+        batarry_led_blue <= 1'bz;
     end
     else
     begin
