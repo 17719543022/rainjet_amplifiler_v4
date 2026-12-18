@@ -1,8 +1,6 @@
 `timescale 1 ns / 1 ps
 module compact_usb_8121m5 (
     input               clk,
-    input               sw0,
-    input               sw1,
 
     //USB INTERFACE
     inout   [15:0]      USB_DATA,
@@ -71,34 +69,7 @@ module compact_usb_8121m5 (
     
     input               supply_key,
     output              supply_out,
-    output              usb_repeater_supply,
-
-    output              jl_com1_cs_out,
-    output              jl_com1_sck_out,
-    output              jl_com1_data_out0,
-    output              jl_com1_data_out1,
-    input               jl_com1_cs_in,
-    input               jl_com1_sck_in,
-    input               jl_com1_data_in0,
-    input               jl_com1_data_in1,
-
-    output              jl_com2_cs_out,
-    output              jl_com2_sck_out,
-    output              jl_com2_data_out0,
-    output              jl_com2_data_out1,
-    input               jl_com2_cs_in,
-    input               jl_com2_sck_in,
-    input               jl_com2_data_in0,
-    input               jl_com2_data_in1,
-
-    output              jl_com3_cs_out,
-    output              jl_com3_sck_out,
-    output              jl_com3_data_out0,
-    output              jl_com3_data_out1,
-    input               jl_com3_cs_in,
-    input               jl_com3_sck_in,
-    input               jl_com3_data_in0,
-    input               jl_com3_data_in1
+    output              usb_repeater_supply
 );
 
 parameter  MAIN_CLK_FREQ          = 48000000;
@@ -130,7 +101,6 @@ wire             fifo_2_usb_rdreq_usb;
 wire [ 7:0]      uart_trig_data;
 
 wire [127:0]     usb_cfg_bus;
-wire             usb_cfg_valid;
 wire             usb_trigger_value_valid;
 
 wire             usb_impedance_valid;
@@ -279,65 +249,6 @@ wire [31:0]      real_max_value_142;
 wire [31:0]      real_max_value_143;
 wire [31:0]      real_max_value_144;
 
-reg  [15:0]      sw0_shift;
-reg  [15:0]      sw1_shift;
-reg              sw0_d;
-reg              sw1_d;
-
-wire             jl_cs_out;
-wire             jl_sck_out;
-wire             jl_data_out0;
-wire             jl_data_out1;
-wire             jl_cs_in;
-wire             jl_sck_in;
-wire             jl_data_in0;
-wire             jl_data_in1;
-
-assign jl_com1_cs_out    = ((sw1_d & sw0_d) | ((~sw1_d) & (~sw0_d))) ? jl_cs_out    : 1'b0;
-assign jl_com1_sck_out   = ((sw1_d & sw0_d) | ((~sw1_d) & (~sw0_d))) ? jl_sck_out   : 1'b0;
-assign jl_com1_data_out0 = ((sw1_d & sw0_d) | ((~sw1_d) & (~sw0_d))) ? jl_data_out0 : 1'b0;
-assign jl_com1_data_out1 = ((sw1_d & sw0_d) | ((~sw1_d) & (~sw0_d))) ? jl_data_out1 : 1'b0;
-
-assign jl_com2_cs_out    = ((sw1_d & sw0_d) | ((~sw1_d) & sw0_d))    ? jl_cs_out    : 1'b0;
-assign jl_com2_sck_out   = ((sw1_d & sw0_d) | ((~sw1_d) & sw0_d))    ? jl_sck_out   : 1'b0;
-assign jl_com2_data_out0 = ((sw1_d & sw0_d) | ((~sw1_d) & sw0_d))    ? jl_data_out0 : 1'b0;
-assign jl_com2_data_out1 = ((sw1_d & sw0_d) | ((~sw1_d) & sw0_d))    ? jl_data_out1 : 1'b0;
-
-assign jl_com3_cs_out    = ((sw1_d & sw0_d) | (sw1_d & (~sw0_d)))    ? jl_cs_out    : 1'b0;
-assign jl_com3_sck_out   = ((sw1_d & sw0_d) | (sw1_d & (~sw0_d)))    ? jl_sck_out   : 1'b0;
-assign jl_com3_data_out0 = ((sw1_d & sw0_d) | (sw1_d & (~sw0_d)))    ? jl_data_out0 : 1'b0;
-assign jl_com3_data_out1 = ((sw1_d & sw0_d) | (sw1_d & (~sw0_d)))    ? jl_data_out1 : 1'b0;
-
-always @(posedge clk)
-begin
-    sw0_shift <= {sw0_shift[14:0], sw0};
-    sw1_shift <= {sw1_shift[14:0], sw1};
-end
-
-always @(posedge clk or negedge rst_n)
-begin
-    if (~rst_n)
-        sw0_d <= 1'b1;
-    else if (&sw0_shift)
-        sw0_d <= 1'b1;
-    else if (~|sw0_shift)
-        sw0_d <= 1'b0;
-    else
-        sw0_d <= sw0_d;
-end
-
-always @(posedge clk or negedge rst_n)
-begin
-    if (~rst_n)
-        sw1_d <= 1'b1;
-    else if (&sw1_shift)
-        sw1_d <= 1'b1;
-    else if (~|sw1_shift)
-        sw1_d <= 1'b0;
-    else
-        sw1_d <= sw1_d;
-end
-
 rst_ctrl rst_ctrl (
     .rst_i                          (1'b1                   ),
     .isp_rst                        (1'b1                   ),
@@ -363,11 +274,11 @@ always @(posedge clk or negedge rst_n)
 begin
     if (~rst_n)
         led <= 3'd7;
-    else if (adc_initiate_complete & (~adc_sample_en_usb) & (~adc_sample_en_slave))
+    else if (adc_initiate_complete & (~adc_sample_en_usb))
         led <= 3'd0;
-    else if (adc_initiate_complete & (adc_sample_en_usb | adc_sample_en_slave) & (led_switch_counter == 32'd1))
+    else if (adc_initiate_complete & adc_sample_en_usb & (led_switch_counter == 32'd1))
         led <= 3'd7;
-    else if (adc_initiate_complete & (adc_sample_en_usb | adc_sample_en_slave) & (led_switch_counter == MAIN_CLK_FREQ / 2 - 1))
+    else if (adc_initiate_complete & adc_sample_en_usb & (led_switch_counter == MAIN_CLK_FREQ / 2 - 1))
         led <= 3'd0;
     else
         led <= led;
@@ -430,7 +341,6 @@ usb_68013_ctrl usb_68013_ctrl (
     .fifo_2_usb_rdreq_usb           (fifo_2_usb_rdreq_usb   ),
 
     .usb_cfg_bus                    (usb_cfg_bus            ),
-    .usb_cfg_valid                  (usb_cfg_valid          ),
     .usb_trigger_value_valid        (usb_trigger_value_valid),
     .usb_impedance_valid            (usb_impedance_valid    ),
     .adc_switch_dl_req_en           (adc_switch_dl_req_en   ),
@@ -470,115 +380,7 @@ usb_68013_ctrl usb_68013_ctrl (
     .real_max_value_33              (real_max_value_33      ),
     .real_max_value_34              (real_max_value_34      ),
     .real_max_value_35              (real_max_value_35      ),
-    .real_max_value_36              (real_max_value_36      ),
-    .real_max_value_37              (real_max_value_37      ),
-    .real_max_value_38              (real_max_value_38      ),
-    .real_max_value_39              (real_max_value_39      ),
-    .real_max_value_40              (real_max_value_40      ),
-    .real_max_value_41              (real_max_value_41      ),
-    .real_max_value_42              (real_max_value_42      ),
-    .real_max_value_43              (real_max_value_43      ),
-    .real_max_value_44              (real_max_value_44      ),
-    .real_max_value_45              (real_max_value_45      ),
-    .real_max_value_46              (real_max_value_46      ),
-    .real_max_value_47              (real_max_value_47      ),
-    .real_max_value_48              (real_max_value_48      ),
-    .real_max_value_49              (real_max_value_49      ),
-    .real_max_value_50              (real_max_value_50      ),
-    .real_max_value_51              (real_max_value_51      ),
-    .real_max_value_52              (real_max_value_52      ),
-    .real_max_value_53              (real_max_value_53      ),
-    .real_max_value_54              (real_max_value_54      ),
-    .real_max_value_55              (real_max_value_55      ),
-    .real_max_value_56              (real_max_value_56      ),
-    .real_max_value_57              (real_max_value_57      ),
-    .real_max_value_58              (real_max_value_58      ),
-    .real_max_value_59              (real_max_value_59      ),
-    .real_max_value_60              (real_max_value_60      ),
-    .real_max_value_61              (real_max_value_61      ),
-    .real_max_value_62              (real_max_value_62      ),
-    .real_max_value_63              (real_max_value_63      ),
-    .real_max_value_64              (real_max_value_64      ),
-    .real_max_value_65              (real_max_value_65      ),
-    .real_max_value_66              (real_max_value_66      ),
-    .real_max_value_67              (real_max_value_67      ),
-    .real_max_value_68              (real_max_value_68      ),
-    .real_max_value_69              (real_max_value_69      ),
-    .real_max_value_70              (real_max_value_70      ),
-    .real_max_value_71              (real_max_value_71      ),
-    .real_max_value_72              (real_max_value_72      ),
-    .real_max_value_73              (real_max_value_73      ),
-    .real_max_value_74              (real_max_value_74      ),
-    .real_max_value_75              (real_max_value_75      ),
-    .real_max_value_76              (real_max_value_76      ),
-    .real_max_value_77              (real_max_value_77      ),
-    .real_max_value_78              (real_max_value_78      ),
-    .real_max_value_79              (real_max_value_79      ),
-    .real_max_value_80              (real_max_value_80      ),
-    .real_max_value_81              (real_max_value_81      ),
-    .real_max_value_82              (real_max_value_82      ),
-    .real_max_value_83              (real_max_value_83      ),
-    .real_max_value_84              (real_max_value_84      ),
-    .real_max_value_85              (real_max_value_85      ),
-    .real_max_value_86              (real_max_value_86      ),
-    .real_max_value_87              (real_max_value_87      ),
-    .real_max_value_88              (real_max_value_88      ),
-    .real_max_value_89              (real_max_value_89      ),
-    .real_max_value_90              (real_max_value_90      ),
-    .real_max_value_91              (real_max_value_91      ),
-    .real_max_value_92              (real_max_value_92      ),
-    .real_max_value_93              (real_max_value_93      ),
-    .real_max_value_94              (real_max_value_94      ),
-    .real_max_value_95              (real_max_value_95      ),
-    .real_max_value_96              (real_max_value_96      ),
-    .real_max_value_97              (real_max_value_97      ),
-    .real_max_value_98              (real_max_value_98      ),
-    .real_max_value_99              (real_max_value_99      ),
-    .real_max_value_100             (real_max_value_100     ),
-    .real_max_value_101             (real_max_value_101     ),
-    .real_max_value_102             (real_max_value_102     ),
-    .real_max_value_103             (real_max_value_103     ),
-    .real_max_value_104             (real_max_value_104     ),
-    .real_max_value_105             (real_max_value_105     ),
-    .real_max_value_106             (real_max_value_106     ),
-    .real_max_value_107             (real_max_value_107     ),
-    .real_max_value_108             (real_max_value_108     ),
-    .real_max_value_109             (real_max_value_109     ),
-    .real_max_value_110             (real_max_value_110     ),
-    .real_max_value_111             (real_max_value_111     ),
-    .real_max_value_112             (real_max_value_112     ),
-    .real_max_value_113             (real_max_value_113     ),
-    .real_max_value_114             (real_max_value_114     ),
-    .real_max_value_115             (real_max_value_115     ),
-    .real_max_value_116             (real_max_value_116     ),
-    .real_max_value_117             (real_max_value_117     ),
-    .real_max_value_118             (real_max_value_118     ),
-    .real_max_value_119             (real_max_value_119     ),
-    .real_max_value_120             (real_max_value_120     ),
-    .real_max_value_121             (real_max_value_121     ),
-    .real_max_value_122             (real_max_value_122     ),
-    .real_max_value_123             (real_max_value_123     ),
-    .real_max_value_124             (real_max_value_124     ),
-    .real_max_value_125             (real_max_value_125     ),
-    .real_max_value_126             (real_max_value_126     ),
-    .real_max_value_127             (real_max_value_127     ),
-    .real_max_value_128             (real_max_value_128     ),
-    .real_max_value_129             (real_max_value_129     ),
-    .real_max_value_130             (real_max_value_130     ),
-    .real_max_value_131             (real_max_value_131     ),
-    .real_max_value_132             (real_max_value_132     ),
-    .real_max_value_133             (real_max_value_133     ),
-    .real_max_value_134             (real_max_value_134     ),
-    .real_max_value_135             (real_max_value_135     ),
-    .real_max_value_136             (real_max_value_136     ),
-    .real_max_value_137             (real_max_value_137     ),
-    .real_max_value_138             (real_max_value_138     ),
-    .real_max_value_139             (real_max_value_139     ),
-    .real_max_value_140             (real_max_value_140     ),
-    .real_max_value_141             (real_max_value_141     ),
-    .real_max_value_142             (real_max_value_142     ),
-    .real_max_value_143             (real_max_value_143     ),
-    .real_max_value_144             (real_max_value_144     )
+    .real_max_value_36              (real_max_value_36      )
 );
 
 assign USB_DATA = SLV_OE ? USB_DATA_OUT : 16'bzzzzzzzzzzzzzzzz;
@@ -606,19 +408,6 @@ fifo_generator_0 fifo_2_usb (
     .rd_rst_busy                    (                       )  // output wire rd_rst_busy
 );
 
-filter_rxd filter_com1_cs_in (.clk(clk), .pin_in(jl_com1_cs_in   ), .filtered_out(jl_com1_cs_in_fil   ));
-filter_rxd filter_com1_sck_in(.clk(clk), .pin_in(jl_com1_sck_in  ), .filtered_out(jl_com1_sck_in_fil  ));
-filter_rxd filter_com1_di0_in(.clk(clk), .pin_in(jl_com1_data_in0), .filtered_out(jl_com1_data_in0_fil));
-filter_rxd filter_com1_di1_in(.clk(clk), .pin_in(jl_com1_data_in1), .filtered_out(jl_com1_data_in1_fil));
-filter_rxd filter_com2_cs_in (.clk(clk), .pin_in(jl_com2_cs_in   ), .filtered_out(jl_com2_cs_in_fil   ));
-filter_rxd filter_com2_sck_in(.clk(clk), .pin_in(jl_com2_sck_in  ), .filtered_out(jl_com2_sck_in_fil  ));
-filter_rxd filter_com2_di0_in(.clk(clk), .pin_in(jl_com2_data_in0), .filtered_out(jl_com2_data_in0_fil));
-filter_rxd filter_com2_di1_in(.clk(clk), .pin_in(jl_com2_data_in1), .filtered_out(jl_com2_data_in1_fil));
-filter_rxd filter_com3_cs_in (.clk(clk), .pin_in(jl_com3_cs_in   ), .filtered_out(jl_com3_cs_in_fil   ));
-filter_rxd filter_com3_sck_in(.clk(clk), .pin_in(jl_com3_sck_in  ), .filtered_out(jl_com3_sck_in_fil  ));
-filter_rxd filter_com3_di0_in(.clk(clk), .pin_in(jl_com3_data_in0), .filtered_out(jl_com3_data_in0_fil));
-filter_rxd filter_com3_di1_in(.clk(clk), .pin_in(jl_com3_data_in1), .filtered_out(jl_com3_data_in1_fil));
-  
 adc_7177_ctrl adc_7177_ctrl (
     .clk                            (clk                    ),
     .rst_n                          (rst_n                  ),
@@ -648,11 +437,8 @@ adc_7177_ctrl adc_7177_ctrl (
     .ad7177_dout_1                  (ad7177_dout_1          ),
     .ad7177_dout_0                  (ad7177_dout_0          ),
 
-    .adc_trigger_length_usb         (adc_trigger_length     ),
     .adc_sample_en_usb              (adc_sample_en_usb      ),
-    .adc_sample_en_slave            (adc_sample_en_slave    ),
     .usb_cfg_bus_usb                (usb_cfg_bus[15:0]      ),
-    .usb_cfg_valid_usb              (usb_cfg_valid          ),
     .usb_sample_period              (usb_cfg_bus[127:96]    ),
     .uart_trig_data                 (uart_trig_data         ),
     .usb_trigger_value              (usb_cfg_bus[71:64]     ),
@@ -669,26 +455,6 @@ adc_7177_ctrl adc_7177_ctrl (
     .result_write_trigger           (result_write_trigger   ),
     .adc_wren                       (adc_wren               ),
     .adc_data                       (adc_data               ),
-
-    .sw0_d                          (sw0_d                  ),
-    .sw1_d                          (sw1_d                  ),
-
-    .jl_cs_out                      (jl_cs_out              ),
-    .jl_sck_out                     (jl_sck_out             ),
-    .jl_data_out0                   (jl_data_out0           ),
-    .jl_data_out1                   (jl_data_out1           ),
-    .jl_com1_cs_in                  (jl_com1_cs_in_fil      ),
-    .jl_com1_sck_in                 (jl_com1_sck_in_fil     ),
-    .jl_com1_data_in0               (jl_com1_data_in0_fil   ),
-    .jl_com1_data_in1               (jl_com1_data_in1_fil   ),
-    .jl_com2_cs_in                  (jl_com2_cs_in_fil      ),
-    .jl_com2_sck_in                 (jl_com2_sck_in_fil     ),
-    .jl_com2_data_in0               (jl_com2_data_in0_fil   ),
-    .jl_com2_data_in1               (jl_com2_data_in1_fil   ),
-    .jl_com3_cs_in                  (jl_com3_cs_in_fil      ),
-    .jl_com3_sck_in                 (jl_com3_sck_in_fil     ),
-    .jl_com3_data_in0               (jl_com3_data_in0_fil   ),
-    .jl_com3_data_in1               (jl_com3_data_in1_fil   ),
 
     .FPGA_DOUT_OE                   (FPGA_DOUT_OE           ),
     .FPGA_DOUT_LCK                  (FPGA_DOUT_LCK          ),
@@ -730,115 +496,7 @@ adc_7177_ctrl adc_7177_ctrl (
     .real_max_value_33              (real_max_value_33      ),
     .real_max_value_34              (real_max_value_34      ),
     .real_max_value_35              (real_max_value_35      ),
-    .real_max_value_36              (real_max_value_36      ),
-    .real_max_value_37              (real_max_value_37      ),
-    .real_max_value_38              (real_max_value_38      ),
-    .real_max_value_39              (real_max_value_39      ),
-    .real_max_value_40              (real_max_value_40      ),
-    .real_max_value_41              (real_max_value_41      ),
-    .real_max_value_42              (real_max_value_42      ),
-    .real_max_value_43              (real_max_value_43      ),
-    .real_max_value_44              (real_max_value_44      ),
-    .real_max_value_45              (real_max_value_45      ),
-    .real_max_value_46              (real_max_value_46      ),
-    .real_max_value_47              (real_max_value_47      ),
-    .real_max_value_48              (real_max_value_48      ),
-    .real_max_value_49              (real_max_value_49      ),
-    .real_max_value_50              (real_max_value_50      ),
-    .real_max_value_51              (real_max_value_51      ),
-    .real_max_value_52              (real_max_value_52      ),
-    .real_max_value_53              (real_max_value_53      ),
-    .real_max_value_54              (real_max_value_54      ),
-    .real_max_value_55              (real_max_value_55      ),
-    .real_max_value_56              (real_max_value_56      ),
-    .real_max_value_57              (real_max_value_57      ),
-    .real_max_value_58              (real_max_value_58      ),
-    .real_max_value_59              (real_max_value_59      ),
-    .real_max_value_60              (real_max_value_60      ),
-    .real_max_value_61              (real_max_value_61      ),
-    .real_max_value_62              (real_max_value_62      ),
-    .real_max_value_63              (real_max_value_63      ),
-    .real_max_value_64              (real_max_value_64      ),
-    .real_max_value_65              (real_max_value_65      ),
-    .real_max_value_66              (real_max_value_66      ),
-    .real_max_value_67              (real_max_value_67      ),
-    .real_max_value_68              (real_max_value_68      ),
-    .real_max_value_69              (real_max_value_69      ),
-    .real_max_value_70              (real_max_value_70      ),
-    .real_max_value_71              (real_max_value_71      ),
-    .real_max_value_72              (real_max_value_72      ),
-    .real_max_value_73              (real_max_value_73      ),
-    .real_max_value_74              (real_max_value_74      ),
-    .real_max_value_75              (real_max_value_75      ),
-    .real_max_value_76              (real_max_value_76      ),
-    .real_max_value_77              (real_max_value_77      ),
-    .real_max_value_78              (real_max_value_78      ),
-    .real_max_value_79              (real_max_value_79      ),
-    .real_max_value_80              (real_max_value_80      ),
-    .real_max_value_81              (real_max_value_81      ),
-    .real_max_value_82              (real_max_value_82      ),
-    .real_max_value_83              (real_max_value_83      ),
-    .real_max_value_84              (real_max_value_84      ),
-    .real_max_value_85              (real_max_value_85      ),
-    .real_max_value_86              (real_max_value_86      ),
-    .real_max_value_87              (real_max_value_87      ),
-    .real_max_value_88              (real_max_value_88      ),
-    .real_max_value_89              (real_max_value_89      ),
-    .real_max_value_90              (real_max_value_90      ),
-    .real_max_value_91              (real_max_value_91      ),
-    .real_max_value_92              (real_max_value_92      ),
-    .real_max_value_93              (real_max_value_93      ),
-    .real_max_value_94              (real_max_value_94      ),
-    .real_max_value_95              (real_max_value_95      ),
-    .real_max_value_96              (real_max_value_96      ),
-    .real_max_value_97              (real_max_value_97      ),
-    .real_max_value_98              (real_max_value_98      ),
-    .real_max_value_99              (real_max_value_99      ),
-    .real_max_value_100             (real_max_value_100     ),
-    .real_max_value_101             (real_max_value_101     ),
-    .real_max_value_102             (real_max_value_102     ),
-    .real_max_value_103             (real_max_value_103     ),
-    .real_max_value_104             (real_max_value_104     ),
-    .real_max_value_105             (real_max_value_105     ),
-    .real_max_value_106             (real_max_value_106     ),
-    .real_max_value_107             (real_max_value_107     ),
-    .real_max_value_108             (real_max_value_108     ),
-    .real_max_value_109             (real_max_value_109     ),
-    .real_max_value_110             (real_max_value_110     ),
-    .real_max_value_111             (real_max_value_111     ),
-    .real_max_value_112             (real_max_value_112     ),
-    .real_max_value_113             (real_max_value_113     ),
-    .real_max_value_114             (real_max_value_114     ),
-    .real_max_value_115             (real_max_value_115     ),
-    .real_max_value_116             (real_max_value_116     ),
-    .real_max_value_117             (real_max_value_117     ),
-    .real_max_value_118             (real_max_value_118     ),
-    .real_max_value_119             (real_max_value_119     ),
-    .real_max_value_120             (real_max_value_120     ),
-    .real_max_value_121             (real_max_value_121     ),
-    .real_max_value_122             (real_max_value_122     ),
-    .real_max_value_123             (real_max_value_123     ),
-    .real_max_value_124             (real_max_value_124     ),
-    .real_max_value_125             (real_max_value_125     ),
-    .real_max_value_126             (real_max_value_126     ),
-    .real_max_value_127             (real_max_value_127     ),
-    .real_max_value_128             (real_max_value_128     ),
-    .real_max_value_129             (real_max_value_129     ),
-    .real_max_value_130             (real_max_value_130     ),
-    .real_max_value_131             (real_max_value_131     ),
-    .real_max_value_132             (real_max_value_132     ),
-    .real_max_value_133             (real_max_value_133     ),
-    .real_max_value_134             (real_max_value_134     ),
-    .real_max_value_135             (real_max_value_135     ),
-    .real_max_value_136             (real_max_value_136     ),
-    .real_max_value_137             (real_max_value_137     ),
-    .real_max_value_138             (real_max_value_138     ),
-    .real_max_value_139             (real_max_value_139     ),
-    .real_max_value_140             (real_max_value_140     ),
-    .real_max_value_141             (real_max_value_141     ),
-    .real_max_value_142             (real_max_value_142     ),
-    .real_max_value_143             (real_max_value_143     ),
-    .real_max_value_144             (real_max_value_144     )
+    .real_max_value_36              (real_max_value_36      )
 );
 
 parameter               I2C_CLK_FREQ            = 100000;
